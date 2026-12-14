@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Navbar, ActiveTab } from './components/Navbar';
+import { LoginModal } from './components/LoginModal';
 import { INITIAL_EVENTS, INITIAL_REGISTRATIONS } from './data/mockData';
 import { Evento, Inscripcion, UserRole, UserSession } from './types/cupoya';
 
@@ -15,6 +16,8 @@ export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('mis-inscripciones');
   const [events, setEvents] = useState<Evento[]>(INITIAL_EVENTS);
   const [registrations, setRegistrations] = useState<Inscripcion[]>(INITIAL_REGISTRATIONS);
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [pendingActionEvent, setPendingActionEvent] = useState<Evento | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -67,6 +70,11 @@ export function App() {
   };
 
   const handleRegisterAction = (ev: Evento) => {
+    if (!user) {
+      setPendingActionEvent(ev);
+      setIsLoginOpen(true);
+      return;
+    }
     executeRegistration(ev);
   };
 
@@ -87,6 +95,23 @@ export function App() {
         </div>
       )}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8" />
+      <LoginModal
+        isOpen={isLoginOpen}
+        defaultRole={role}
+        onClose={() => {
+          setIsLoginOpen(false);
+          setPendingActionEvent(null);
+        }}
+        onSuccessLogin={(session) => {
+          setUser(session);
+          setRole(session.rol);
+          setIsLoginOpen(false);
+          if (pendingActionEvent) {
+            executeRegistration(pendingActionEvent);
+            setPendingActionEvent(null);
+          }
+        }}
+      />
     </div>
   );
 }
