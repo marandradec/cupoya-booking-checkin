@@ -1,0 +1,115 @@
+import React, { useState } from 'react';
+import { Navbar, ActiveTab } from './components/Navbar';
+import { LoginModal } from './components/LoginModal';
+import { INITIAL_EVENTS, INITIAL_REGISTRATIONS } from './data/mockData';
+import { Evento, Inscripcion, UserRole, UserSession } from './types/cupoya';
+
+// APORTE: ANDRADE
+import { EventsCatalogPage } from './pages/andrade/EventsCatalogPage';
+
+export function App() {
+  const [role, setRole] = useState<UserRole>('estudiante');
+  const [user, setUser] = useState<UserSession | null>({
+    id: 1,
+    nombre_completo: 'María Cristina Andrade',
+    correo: 'marcrand@espol.edu.ec',
+    rol: 'estudiante',
+  });
+
+  const [activeTab, setActiveTab] = useState<ActiveTab>('eventos');
+  const [events, setEvents] = useState<Evento[]>(INITIAL_EVENTS);
+  const [registrations, setRegistrations] = useState<Inscripcion[]>(INITIAL_REGISTRATIONS);
+
+  const [selectedEvent, setSelectedEvent] = useState<Evento | null>(null);
+  const [editingEvent, setEditingEvent] = useState<Evento | null>(null);
+
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 4500);
+  };
+
+  const handleSwitchRole = (newRole: UserRole) => {
+    setRole(newRole);
+    setUser({
+      id: newRole === 'organizador' ? 10 : 1,
+      nombre_completo: newRole === 'organizador' ? 'Organizador FIEC' : 'María Cristina Andrade',
+      correo: newRole === 'organizador' ? 'organizador@espol.edu.ec' : 'marcrand@espol.edu.ec',
+      rol: newRole,
+    });
+    setActiveTab('eventos');
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <Navbar
+        activeTab={activeTab}
+        role={role}
+        user={user}
+        onNavigate={(tab) => {
+          if (tab === 'crear-evento') setEditingEvent(null);
+          setActiveTab(tab);
+        }}
+        onSwitchRole={handleSwitchRole}
+        onOpenLogin={() => setIsLoginOpen(true)}
+        onLogout={() => {
+          setUser(null);
+          setActiveTab('eventos');
+        }}
+      />
+
+      {toastMessage && (
+        <div className="fixed bottom-5 right-5 z-50 bg-[#003366] text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg border border-sky-400/30">
+          {toastMessage}
+        </div>
+      )}
+
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
+        {activeTab === 'eventos' && (
+          <EventsCatalogPage
+            events={events}
+            registrations={registrations}
+            role={role}
+            isAuthenticated={Boolean(user)}
+            onSelectEvent={(ev) => {
+              setSelectedEvent(ev);
+              setActiveTab('detalle-evento');
+            }}
+            onRegisterAction={handleRegisterAction}
+            onCreateNewClick={() => {
+              setEditingEvent(null);
+              setActiveTab('crear-evento');
+            }}
+            onEditEventClick={(ev) => {
+              setEditingEvent(ev);
+              setActiveTab('crear-evento');
+            }}
+            onCancelEventClick={handleCancelEvent}
+          />
+        )}
+      </main>
+
+      <footer className="bg-white border-t border-slate-200 py-5 px-4 text-xs text-slate-500">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+          <span className="font-bold text-[#003366]">CupoYa · Gestión de Eventos Universitarios</span>
+          <span>Escuela Superior Politécnica del Litoral (ESPOL) · Guayaquil, Ecuador</span>
+        </div>
+      </footer>
+
+      <LoginModal
+        isOpen={isLoginOpen}
+        defaultRole={role}
+        onClose={() => setIsLoginOpen(false)}
+        onSuccessLogin={(session) => {
+          setUser(session);
+          setRole(session.rol);
+          setIsLoginOpen(false);
+        }}
+      />
+    </div>
+  );
+}
+
+export default App;
