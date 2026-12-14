@@ -9,6 +9,9 @@ import { EventsCatalogPage } from './pages/andrade/EventsCatalogPage';
 import { EventDetailPage } from './pages/andrade/EventDetailPage';
 import { EventFormPage } from './pages/andrade/EventFormPage';
 
+// APORTE: BURGOS
+import { MyRegistrationsPage } from './pages/burgos/MyRegistrationsPage';
+
 export function App() {
   const [role, setRole] = useState<UserRole>('estudiante');
   const [user, setUser] = useState<UserSession | null>({
@@ -26,6 +29,7 @@ export function App() {
   const [editingEvent, setEditingEvent] = useState<Evento | null>(null);
 
   const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [pendingActionEvent, setPendingActionEvent] = useState<Evento | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -101,6 +105,90 @@ export function App() {
       )
     );
     showToast(`Evento "${targetEvent.nombre}" cancelado. Inscritos marcados como afectados.`);
+  };
+
+  // APORTE: BURGOS - Inscripción o ingreso a lista de espera
+  const executeRegistration = (ev: Evento) => {
+    const isFull = ev.cupos_disponibles === 0;
+    const newReg: Inscripcion = {
+      id: Date.now(),
+      evento_id: ev.id,
+      evento_nombre: ev.nombre,
+      evento_fecha: ev.fecha,
+      evento_hora: ev.hora,
+      evento_lugar: ev.lugar,
+      evento_categoria: ev.categoria,
+      organizador_nombre: ev.organizador_nombre,
+      estado: isFull ? 'en_espera' : 'inscrito',
+      posicion_en_espera: isFull ? ev.en_espera + 1 : null,
+      ticket_codigo: isFull
+        ? null
+        : `CY-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${Math.random()
+            .toString(36)
+            .substring(2, 6)
+            .toUpperCase()}-7F2A-9B1C`,
+    };
+
+    setRegistrations((prev) => [newReg, ...prev]);
+    setEvents((prev) =>
+      prev.map((item) => {
+        if (item.id !== ev.id) return item;
+        if (isFull) {
+          return { ...item, en_espera: item.en_espera + 1 };
+        }
+        return {
+          ...item,
+          cupos_ocupados: item.cupos_ocupados + 1,
+          cupos_disponibles: Math.max(0, item.cupos_disponibles - 1),
+        };
+      })
+    );
+
+    showToast(
+      isFull
+        ? `Te uniste a la lista de espera de "${ev.nombre}" (Posición #${ev.en_espera + 1}).`
+        : `¡Inscripción realizada! Tu cupo en "${ev.nombre}" está confirmado.`
+    );
+  };
+
+  const handleRegisterAction = (ev: Evento) => {
+    if (!user) {
+      setPendingActionEvent(ev);
+      setIsLoginOpen(true);
+      return;
+    }
+    executeRegistration(ev);
+  };
+
+  // APORTE: BURGOS - Cancelar reserva y promover siguiente en espera
+  const handleCancelRegistration = (registrationId: number) => {
+    const target = registrations.find((r) => r.id === registrationId);
+    if (!target) return;
+
+    setRegistrations((prev) =>
+      prev.map((r) =>
+        r.id === registrationId
+          ? { ...r, estado: 'cancelado', ticket_codigo: null, posicion_en_espera: null }
+          : r
+      )
+    );
+
+    setEvents((prev) =>
+      prev.map((ev) => {
+        if (ev.id !== target.evento_id) return ev;
+        if (target.estado === 'inscrito') {
+          if (ev.en_espera > 0) {
+            return { ...ev, en_espera: ev.en_espera - 1 };
+          }
+          return {
+            ...ev,
+            cupos_ocupados: Math.max(0, ev.cupos_ocupados - 1),
+            cupos_disponibles: ev.cupos_disponibles + 1,
+          };
+        }
+        return { ...ev, en_espera: Math.max(0, ev.en_espera - 1) };
+      })
+    );
   };
 
   return (
@@ -179,6 +267,15 @@ export function App() {
             }}
           />
         )}
+
+        {activeTab === 'mis-inscripciones' && role === 'estudiante' && (
+          <MyRegistrationsPage
+            registrations={registrations}
+            onViewTicket={(reg) => showToast(`Ticket: ${reg.ticket_codigo ?? 'Sin código'}`)}
+            onCancelRegistration={handleCancelRegistration}
+            onExploreEvents={() => setActiveTab('eventos')}
+          />
+        )}
       </main>
 
       <footer className="bg-white border-t border-slate-200 py-5 px-4 text-xs text-slate-500">
@@ -191,11 +288,18 @@ export function App() {
       <LoginModal
         isOpen={isLoginOpen}
         defaultRole={role}
-        onClose={() => setIsLoginOpen(false)}
+        onClose={() => {
+          setIsLoginOpen(false);
+          setPendingActionEvent(null);
+        }}
         onSuccessLogin={(session) => {
           setUser(session);
           setRole(session.rol);
           setIsLoginOpen(false);
+          if (pendingActionEvent) {
+            executeRegistration(pendingActionEvent);
+            setPendingActionEvent(null);
+          }
         }}
       />
     </div>
