@@ -83,6 +83,26 @@ export function App() {
     setActiveTab('eventos');
   };
 
+  // APORTE: ANDRADE - Cancelar evento y marcar inscritos como afectados
+  const handleCancelEvent = (targetEvent: Evento) => {
+    const confirmed = window.confirm(
+      `¿Confirmas cancelar "${targetEvent.nombre}"? Todas las inscripciones quedarán marcadas como afectadas y sus tickets serán anulados.`
+    );
+    if (!confirmed) return;
+
+    setEvents((prev) =>
+      prev.map((ev) => (ev.id === targetEvent.id ? { ...ev, estado: 'cancelado' } : ev))
+    );
+    setRegistrations((prev) =>
+      prev.map((reg) =>
+        reg.evento_id === targetEvent.id
+          ? { ...reg, estado: 'evento_cancelado', ticket_codigo: null }
+          : reg
+      )
+    );
+    showToast(`Evento "${targetEvent.nombre}" cancelado. Inscritos marcados como afectados.`);
+  };
+
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar
