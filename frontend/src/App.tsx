@@ -6,6 +6,7 @@ import { Evento, Inscripcion, UserRole, UserSession } from './types/cupoya';
 
 // APORTE: ANDRADE
 import { EventsCatalogPage } from './pages/andrade/EventsCatalogPage';
+import { EventDetailPage } from './pages/andrade/EventDetailPage';
 
 export function App() {
   const [role, setRole] = useState<UserRole>('estudiante');
@@ -87,6 +88,24 @@ export function App() {
               setActiveTab('crear-evento');
             }}
             onCancelEventClick={handleCancelEvent}
+          />
+        )}
+
+        {activeTab === 'detalle-evento' && selectedEvent && (
+          <EventDetailPage
+            event={events.find((e) => e.id === selectedEvent.id) ?? selectedEvent}
+            role={role}
+            registration={registrations.find(
+              (r) =>
+                r.evento_id === selectedEvent.id &&
+                (r.estado === 'inscrito' || r.estado === 'en_espera')
+            )}
+            onBack={() => setActiveTab('eventos')}
+            onRegisterAction={handleRegisterAction}
+            onEditClick={(ev) => {
+              setEditingEvent(ev);
+              setActiveTab('crear-evento');
+            }}
           />
         )}
       </main>
