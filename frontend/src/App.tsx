@@ -7,6 +7,7 @@ import { Evento, Inscripcion, UserRole, UserSession } from './types/cupoya';
 // APORTE: ANDRADE
 import { EventsCatalogPage } from './pages/andrade/EventsCatalogPage';
 import { EventDetailPage } from './pages/andrade/EventDetailPage';
+import { EventFormPage } from './pages/andrade/EventFormPage';
 
 export function App() {
   const [role, setRole] = useState<UserRole>('estudiante');
@@ -40,6 +41,45 @@ export function App() {
       correo: newRole === 'organizador' ? 'organizador@espol.edu.ec' : 'marcrand@espol.edu.ec',
       rol: newRole,
     });
+    setActiveTab('eventos');
+  };
+
+  // APORTE: ANDRADE - Crear o editar evento en estado local
+  const handleSaveEvent = (
+    payload: Omit<
+      Evento,
+      'id' | 'organizador_id' | 'organizador_nombre' | 'cupos_ocupados' | 'cupos_disponibles' | 'en_espera' | 'estado'
+    >,
+    editingId?: number
+  ) => {
+    if (editingId) {
+      setEvents((prev) =>
+        prev.map((ev) => {
+          if (ev.id !== editingId) return ev;
+          const nuevosDisponibles = Math.max(0, payload.cupos_totales - ev.cupos_ocupados);
+          return {
+            ...ev,
+            ...payload,
+            cupos_disponibles: nuevosDisponibles,
+          };
+        })
+      );
+      showToast('Evento actualizado correctamente.');
+    } else {
+      const created: Evento = {
+        id: Date.now(),
+        organizador_id: user?.id ?? 10,
+        organizador_nombre: user?.nombre_completo ?? 'Organizador ESPOL',
+        ...payload,
+        cupos_ocupados: 0,
+        cupos_disponibles: payload.cupos_totales,
+        en_espera: 0,
+        estado: 'activo',
+      };
+      setEvents((prev) => [created, ...prev]);
+      showToast('Evento publicado exitosamente.');
+    }
+    setEditingEvent(null);
     setActiveTab('eventos');
   };
 
@@ -105,6 +145,17 @@ export function App() {
             onEditClick={(ev) => {
               setEditingEvent(ev);
               setActiveTab('crear-evento');
+            }}
+          />
+        )}
+
+        {activeTab === 'crear-evento' && role === 'organizador' && (
+          <EventFormPage
+            initialEvent={editingEvent}
+            onSave={handleSaveEvent}
+            onCancelForm={() => {
+              setEditingEvent(null);
+              setActiveTab('eventos');
             }}
           />
         )}
