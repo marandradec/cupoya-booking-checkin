@@ -3,6 +3,7 @@ import { Navbar, ActiveTab } from './components/Navbar';
 import { LoginModal } from './components/LoginModal';
 import { INITIAL_EVENTS, INITIAL_REGISTRATIONS } from './data/mockData';
 import { Evento, Inscripcion, UserRole, UserSession } from './types/cupoya';
+import { MyRegistrationsPage } from './pages/burgos/MyRegistrationsPage';
 
 export function App() {
   const [role, setRole] = useState<UserRole>('estudiante');
@@ -94,7 +95,16 @@ export function App() {
           {toastMessage}
         </div>
       )}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8" />
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
+        {activeTab === 'mis-inscripciones' && role === 'estudiante' && (
+          <MyRegistrationsPage
+            registrations={registrations}
+            onViewTicket={(reg) => showToast(`Ticket: ${reg.ticket_codigo ?? 'Sin código'}`)}
+            onCancelRegistration={() => {}}
+            onExploreEvents={() => setActiveTab('eventos')}
+          />
+        )}
+      </main>
       <LoginModal
         isOpen={isLoginOpen}
         defaultRole={role}
