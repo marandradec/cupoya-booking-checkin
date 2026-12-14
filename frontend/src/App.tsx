@@ -78,6 +78,36 @@ export function App() {
     }
     executeRegistration(ev);
   };
+  
+  const handleCancelRegistration = (registrationId: number) => {
+    const target = registrations.find((r) => r.id === registrationId);
+    if (!target) return;
+
+    setRegistrations((prev) =>
+      prev.map((r) =>
+        r.id === registrationId
+          ? { ...r, estado: 'cancelado', ticket_codigo: null, posicion_en_espera: null }
+          : r
+      )
+    );
+
+    setEvents((prev) =>
+      prev.map((ev) => {
+        if (ev.id !== target.evento_id) return ev;
+        if (target.estado === 'inscrito') {
+          if (ev.en_espera > 0) {
+            return { ...ev, en_espera: ev.en_espera - 1 };
+          }
+          return {
+            ...ev,
+            cupos_ocupados: Math.max(0, ev.cupos_ocupados - 1),
+            cupos_disponibles: ev.cupos_disponibles + 1,
+          };
+        }
+        return { ...ev, en_espera: Math.max(0, ev.en_espera - 1) };
+      })
+    );
+  };
 
   return (
     <div className="min-h-screen flex flex-col">
