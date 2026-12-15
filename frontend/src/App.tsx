@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Navbar, ActiveTab } from './components/Navbar';
 import { LoginModal } from './components/LoginModal';
-import { INITIAL_EVENTS, INITIAL_REGISTRATIONS } from './data/mockData';
+import {INITIAL_EVENTS, INITIAL_REGISTRATIONS, INITIAL_REPORTS,} from './data/mockData'; //Aporte Mora M3
 import { Evento, Inscripcion, UserRole, UserSession } from './types/cupoya';
 
 // APORTE: ANDRADE
@@ -11,6 +11,13 @@ import { EventFormPage } from './pages/andrade/EventFormPage';
 
 // APORTE: BURGOS
 import { MyRegistrationsPage } from './pages/burgos/MyRegistrationsPage';
+
+// APORTE: MORA
+import { TicketViewPage } from './pages/mora/TicketViewPage';
+
+import { CheckInPage } from './pages/mora/CheckInPage';
+
+import { AttendanceReportPage } from './pages/mora/AttendanceReportPage'; //Aporte Mora M5   supongo?
 
 export function App() {
   const [role, setRole] = useState<UserRole>('estudiante');
@@ -27,6 +34,9 @@ export function App() {
 
   const [selectedEvent, setSelectedEvent] = useState<Evento | null>(null);
   const [editingEvent, setEditingEvent] = useState<Evento | null>(null);
+
+  // Aporte: Mora
+  const [selectedTicketReg, setSelectedTicketReg] = useState<Inscripcion | null>(null);
 
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [pendingActionEvent, setPendingActionEvent] = useState<Evento | null>(null);
@@ -271,10 +281,33 @@ export function App() {
         {activeTab === 'mis-inscripciones' && role === 'estudiante' && (
           <MyRegistrationsPage
             registrations={registrations}
-            onViewTicket={(reg) => showToast(`Ticket: ${reg.ticket_codigo ?? 'Sin código'}`)}
+            onViewTicket={(reg) => {
+              setSelectedTicketReg(reg);
+              setActiveTab('ticket');
+            }}
             onCancelRegistration={handleCancelRegistration}
             onExploreEvents={() => setActiveTab('eventos')}
           />
+        )}
+      
+        {/* APORTE: MORA - Visualización del ticket */}
+        {activeTab === 'ticket' && selectedTicketReg && role === 'estudiante' && (
+          <TicketViewPage
+            registration={selectedTicketReg}
+            studentName={user?.nombre_completo ?? 'Estudiante'}
+            onBack={() => setActiveTab('mis-inscripciones')}
+          />
+        )}
+        {/* APORTE: MORA - Check-in */}
+        {activeTab === 'check-in' && role === 'organizador' && (
+          <CheckInPage
+            events={events}
+            initialAttendees={INITIAL_REPORTS[0].ultimos_asistentes}
+          />
+        )}
+        {/* APORTE: MORA - Reportes */}
+        {activeTab === 'reportes' && role === 'organizador' && (
+          <AttendanceReportPage reports={INITIAL_REPORTS} />
         )}
       </main>
 
