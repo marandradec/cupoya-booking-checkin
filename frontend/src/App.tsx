@@ -17,6 +17,8 @@ import { TicketViewPage } from './pages/mora/TicketViewPage';
 
 import { CheckInPage } from './pages/mora/CheckInPage';
 
+import { AttendanceReportPage } from './pages/mora/AttendanceReportPage'; //Aporte Mora M5   supongo?
+
 export function App() {
   const [role, setRole] = useState<UserRole>('estudiante');
   const [user, setUser] = useState<UserSession | null>({
@@ -302,6 +304,10 @@ export function App() {
             events={events}
             initialAttendees={INITIAL_REPORTS[0].ultimos_asistentes}
           />
+        )}
+        {/* APORTE: MORA - Reportes */}
+        {activeTab === 'reportes' && role === 'organizador' && (
+          <AttendanceReportPage reports={INITIAL_REPORTS} />
         )}
       </main>
 

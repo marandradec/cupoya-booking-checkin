@@ -1,0 +1,123 @@
+// APORTE: MORA
+import React, { useState } from 'react';
+import { Users, UserCheck, UserX, BarChart3 } from 'lucide-react';
+import { EventReport } from '../../types/cupoya';
+
+interface AttendanceReportPageProps {
+  reports: EventReport[];
+}
+
+export const AttendanceReportPage: React.FC<AttendanceReportPageProps> = ({ reports }) => {
+  const [selectedEventId, setSelectedEventId] = useState<number>(reports[0]?.evento_id ?? 1);
+
+  const currentReport =
+    reports.find((r) => r.evento_id === selectedEventId) ?? reports[0];
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span className="text-xs font-bold uppercase tracking-wider text-[#0099CC]">
+            Analítica de Ocupación Real
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">
+            Reporte de asistencia
+          </h1>
+          <p className="text-sm text-slate-600 mt-1">
+            Compara reservas confirmadas frente a asistencia efectiva en puerta por evento.
+          </p>
+        </div>
+
+        <select
+          value={selectedEventId}
+          onChange={(e) => setSelectedEventId(Number(e.target.value))}
+          aria-label="Seleccionar evento para reporte"
+          className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-800 focus:outline-none focus:border-[#003366]"
+        >
+          {reports.map((rep) => (
+            <option key={rep.evento_id} value={rep.evento_id}>
+              {rep.evento_nombre}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase">
+            <span>Inscritos</span>
+            <Users className="w-4 h-4 text-[#003366]" />
+          </div>
+          <p className="text-3xl font-bold text-slate-900 mt-2">{currentReport.inscritos}</p>
+          <p className="text-xs text-slate-500 mt-1">
+            De {currentReport.cupos_totales} cupos totales
+          </p>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase">
+            <span>Asistieron</span>
+            <UserCheck className="w-4 h-4 text-emerald-600" />
+          </div>
+          <p className="text-3xl font-bold text-emerald-700 mt-2">{currentReport.asistieron}</p>
+          <p className="text-xs text-emerald-600 mt-1">
+            {currentReport.porcentaje_asistencia}% de efectividad
+          </p>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase">
+            <span>Ausentes</span>
+            <UserX className="w-4 h-4 text-red-600" />
+          </div>
+          <p className="text-3xl font-bold text-red-700 mt-2">{currentReport.ausentes}</p>
+          <p className="text-xs text-slate-500 mt-1">
+            {currentReport.cancelados} cancelaciones previas
+          </p>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase">
+            <span>Ocupación real</span>
+            <BarChart3 className="w-4 h-4 text-[#0099CC]" />
+          </div>
+          <p className="text-3xl font-bold text-[#003366] mt-2">
+            {currentReport.porcentaje_ocupacion_real}%
+          </p>
+          <p className="text-xs text-slate-500 mt-1">Asistentes / Cupos totales</p>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table className="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase text-slate-600">
+              <th className="py-3.5 px-4">Evento</th>
+              <th className="py-3.5 px-4 text-center">Cupos</th>
+              <th className="py-3.5 px-4 text-center">Inscritos</th>
+              <th className="py-3.5 px-4 text-center">Asistieron</th>
+              <th className="py-3.5 px-4 text-center">Ausentes</th>
+              <th className="py-3.5 px-4 text-center">En espera</th>
+              <th className="py-3.5 px-4 text-right">% Ocupación real</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {reports.map((rep) => (
+              <tr key={rep.evento_id} className="hover:bg-slate-50/80">
+                <td className="py-3.5 px-4 font-semibold text-slate-800">{rep.evento_nombre}</td>
+                <td className="py-3.5 px-4 text-center text-slate-600">{rep.cupos_totales}</td>
+                <td className="py-3.5 px-4 text-center font-medium text-[#003366]">{rep.inscritos}</td>
+                <td className="py-3.5 px-4 text-center font-semibold text-emerald-700">{rep.asistieron}</td>
+                <td className="py-3.5 px-4 text-center text-red-700">{rep.ausentes}</td>
+                <td className="py-3.5 px-4 text-center text-amber-700">{rep.en_espera}</td>
+                <td className="py-3.5 px-4 text-right font-bold text-slate-900">
+                  {rep.porcentaje_ocupacion_real}%
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
