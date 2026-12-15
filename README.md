@@ -1,4 +1,4 @@
-# CupoYa — Avance 1: Backend
+# CupoYa · Avance 1 (Backend) y Avance 2 (Frontend)
 
 Plataforma de reserva de cupos, lista de espera y control de asistencia para eventos de ESPOL.
 
@@ -6,6 +6,7 @@ Plataforma de reserva de cupos, lista de espera y control de asistencia para eve
 |---|---|---|---|
 | API Core | Python 3.12 · FastAPI · SQLAlchemy · PostgreSQL | `api/` | 8000 |
 | Servicio de tickets (HMAC) | Ruby · Sinatra | `tickets-service/` | 4567 |
+| Frontend web | React 18 · TypeScript · Vite · Tailwind CSS | `frontend/` | 5173 |
 
 Cada archivo lleva su marca `# //APORTE: ANDRADE`, `# //APORTE: BURGOS`, `# //APORTE: MORA` o `# //COMÚN (transversal)`.
 
@@ -17,6 +18,41 @@ Cada archivo lleva su marca `# //APORTE: ANDRADE`, `# //APORTE: BURGOS`, `# //AP
 | **Burgos** | `POST /events/{id}/registrations` · `DELETE /registrations/{id}` · `GET /me/registrations` | `api/app/routers/inscripciones.py`, `api/app/servicios/inscripciones.py`, `api/tests/test_inscripciones.py` |
 | **Mora** | Sinatra: `POST /tickets`, `POST /tickets/validate` · FastAPI: guardado/anulación de tickets, `POST /events/{id}/check-in`, `GET /events/{id}/report` | `tickets-service/*`, `api/app/routers/asistencia.py`, `api/app/servicios/tickets.py`, `api/app/servicios/clientes_tickets.py`, `api/tests/test_asistencia.py` |
 | Transversal | Login/JWT, modelos, configuración, errores, limitador | `api/app/{seguridad,modelos,configuracion,errores,limitador,tiempo,main}.py`, `api/app/routers/auth.py` |
+
+## Avance 2 · Frontend
+
+El frontend está en `frontend/` y para este avance trabaja con datos de ejemplo (modo `mock`), sin conectarse todavía a la API. La conexión con el backend se hará en el avance final.
+
+| Integrante | Requerimientos (frontend) | Archivos principales |
+|---|---|---|
+| **Andrade** | Crear evento · Editar o cancelar evento · Consultar eventos y disponibilidad (catálogo, filtros y detalle) | `frontend/src/pages/andrade/EventFormPage.tsx`, `EventsCatalogPage.tsx`, `EventDetailPage.tsx` |
+| **Burgos** | Inscribirse o unirse a lista de espera · Cancelar reserva con confirmación · Ver mis inscripciones | `frontend/src/pages/burgos/MyRegistrationsPage.tsx` y la lógica de inscripción en `frontend/src/App.tsx` |
+| **Mora** | Ticket con QR y descarga · Check-in del organizador · Reporte de asistencia con tabla y gráfico de barras | `frontend/src/pages/mora/TicketViewPage.tsx`, `CheckInPage.tsx`, `AttendanceReportPage.tsx` |
+| Transversal | Barra de navegación, ventana de inicio de sesión, tipos, datos de ejemplo y utilidades de validación | `frontend/src/components/`, `frontend/src/types/`, `frontend/src/data/`, `frontend/src/utils/` |
+
+### Cómo ejecutar el frontend
+
+Requiere Node.js 18 o superior.
+
+```bash
+cd frontend
+cp .env.example .env     # Windows (PowerShell) usa  copy .env.example .env
+npm install
+npm run dev              # abre http://localhost:5173
+```
+
+Para comprobar que compila sin errores de tipos:
+
+```bash
+npm run build
+```
+
+### Cómo recorrer la demo
+
+- Arriba a la derecha está el interruptor **Modo demostración** (Estudiante / Organizador) que cambia el menú.
+- **Estudiante** ve Eventos, Mis inscripciones y el ticket con QR. Puede inscribirse, unirse a la lista de espera y cancelar su reserva.
+- **Organizador** ve Crear evento, Check-in y Reportes. Desde el catálogo puede editar o cancelar eventos.
+- En Check-in, los botones de demostración muestran los tres resultados (válido, ya usado e inválido).
 
 ## Herramientas externas que debes instalar / vincular
 
