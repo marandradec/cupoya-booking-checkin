@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Navbar, ActiveTab } from './components/Navbar';
 import { LoginModal } from './components/LoginModal';
-import { INITIAL_EVENTS, INITIAL_REGISTRATIONS } from './data/mockData';
+import {INITIAL_EVENTS, INITIAL_REGISTRATIONS, INITIAL_REPORTS,} from './data/mockData'; //Aporte Mora M3
 import { Evento, Inscripcion, UserRole, UserSession } from './types/cupoya';
 
 // APORTE: ANDRADE
@@ -14,6 +14,8 @@ import { MyRegistrationsPage } from './pages/burgos/MyRegistrationsPage';
 
 // APORTE: MORA
 import { TicketViewPage } from './pages/mora/TicketViewPage';
+
+import { CheckInPage } from './pages/mora/CheckInPage';
 
 export function App() {
   const [role, setRole] = useState<UserRole>('estudiante');
@@ -292,6 +294,13 @@ export function App() {
             registration={selectedTicketReg}
             studentName={user?.nombre_completo ?? 'Estudiante'}
             onBack={() => setActiveTab('mis-inscripciones')}
+          />
+        )}
+        {/* APORTE: MORA - Check-in */}
+        {activeTab === 'check-in' && role === 'organizador' && (
+          <CheckInPage
+            events={events}
+            initialAttendees={INITIAL_REPORTS[0].ultimos_asistentes}
           />
         )}
       </main>
