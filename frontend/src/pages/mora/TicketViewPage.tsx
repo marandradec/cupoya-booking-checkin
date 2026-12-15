@@ -1,7 +1,7 @@
 // APORTE: MORA
-import React from 'react';
+import React, { useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { ArrowLeft, ShieldCheck, Ticket as TicketIcon } from 'lucide-react';
+import { ArrowLeft, Download, ShieldCheck, Ticket as TicketIcon } from 'lucide-react';
 import { Inscripcion } from '../../types/cupoya';
 
 interface TicketViewPageProps {
@@ -15,8 +15,60 @@ export const TicketViewPage: React.FC<TicketViewPageProps> = ({
   studentName,
   onBack,
 }) => {
+  const qrWrapperRef = useRef<HTMLDivElement>(null);
   const ticketCode = registration.ticket_codigo ?? 'CY-0000-0000-0000-0000';
 
+  const handleDownloadTicket = () => {
+    const svgElement = qrWrapperRef.current?.querySelector('svg');
+    if (!svgElement) return;
+
+    const svgData = new XMLSerializer().serializeToString(svgElement);
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const img = new Image();
+
+    canvas.width = 600;
+    canvas.height = 760;
+
+    img.onload = () => {
+      if (!ctx) return;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#003366';
+      ctx.fillRect(0, 0, canvas.width, 160);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('CUPOYA · TICKET OFICIAL DE EVENTO ESPOL', 36, 52);
+
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText(registration.evento_nombre.slice(0, 42), 36, 105);
+
+      ctx.fillStyle = '#0F172A';
+      ctx.font = '18px sans-serif';
+      ctx.fillText(`Estudiante: ${studentName}`, 36, 210);
+      ctx.fillText(`Fecha y hora: ${registration.evento_fecha} · ${registration.evento_hora}`, 36, 245);
+      ctx.fillText(`Lugar: ${registration.evento_lugar}`, 36, 280);
+
+      ctx.drawImage(img, 170, 320, 260, 260);
+
+      ctx.font = 'bold 22px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(ticketCode, 300, 625);
+
+      ctx.fillStyle = '#15803D';
+      ctx.font = '15px sans-serif';
+      ctx.fillText('Código de un solo uso · Firmado digitalmente (HMAC-SHA256)', 300, 665);
+
+      const link = document.createElement('a');
+      link.download = `${ticketCode}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    };
+
+    img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
+  };
 
   return (
     <div className="max-w-xl mx-auto space-y-6">
@@ -67,6 +119,7 @@ export const TicketViewPage: React.FC<TicketViewPageProps> = ({
 
         <div className="p-6 flex flex-col items-center text-center space-y-4 bg-slate-50/50">
           <div
+            ref={qrWrapperRef}
             className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs"
           >
             <QRCodeSVG
@@ -94,6 +147,13 @@ export const TicketViewPage: React.FC<TicketViewPageProps> = ({
             </div>
           </div>
 
+          <button
+            onClick={handleDownloadTicket}
+            className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#003366] hover:bg-[#0B4F9F] text-white text-sm font-semibold shadow-sm transition"
+          >
+            <Download className="w-4 h-4" />
+            Descargar ticket (PNG)
+          </button>
         </div>
       </div>
     </div>
