@@ -16,6 +16,11 @@ venv/
 tickets-service/vendor/
 tickets-service/.bundle/
 
+# Frontend / Node
+node_modules/
+dist/
+*.local
+
 # Editor / sistema
 .idea/
 .vscode/
