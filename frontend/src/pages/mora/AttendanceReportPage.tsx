@@ -88,6 +88,56 @@ export const AttendanceReportPage: React.FC<AttendanceReportPageProps> = ({ repo
         </div>
       </div>
 
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-bold text-slate-900">
+            Comparativa: Inscritos vs. Asistentes por evento
+          </h2>
+          <div className="flex items-center gap-4 text-xs font-semibold">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded-xs bg-[#003366]" />
+              Inscritos
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded-xs bg-[#0099CC]" />
+              Asistieron
+            </span>
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          {reports.map((rep) => {
+            const inscPct = Math.round((rep.inscritos / rep.cupos_totales) * 100);
+            const asistPct = Math.round((rep.asistieron / rep.cupos_totales) * 100);
+
+            return (
+              <div key={rep.evento_id} className="space-y-1.5">
+                <div className="flex justify-between text-xs font-semibold text-slate-700">
+                  <span className="truncate pr-4">{rep.evento_nombre}</span>
+                  <span className="shrink-0 text-slate-500">
+                    {rep.asistieron}/{rep.inscritos} asistentes (Aforo: {rep.cupos_totales})
+                  </span>
+                </div>
+                <div className="space-y-1">
+                  <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-[#003366] rounded-full transition-all"
+                      style={{ width: `${inscPct}%` }}
+                    />
+                  </div>
+                  <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-[#0099CC] rounded-full transition-all"
+                      style={{ width: `${asistPct}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
           <thead>
