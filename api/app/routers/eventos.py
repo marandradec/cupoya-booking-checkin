@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.base_datos import obtener_sesion
 from app.esquemas import EventoEntrada, EventoRespuesta, PaginaEventos, ResultadoCancelacionEvento
 from app.modelos import CategoriaEvento, Usuario
-from app.seguridad import obtener_usuario_actual, solo_organizador
+from app.seguridad import obtener_usuario_opcional, solo_organizador
 from app.servicios import eventos as servicio
 from app.servicios.clientes_tickets import ClienteTickets, obtener_cliente_tickets
 
@@ -61,9 +61,9 @@ def cancelar_evento(
     )
 
 
-@router.get("/events", response_model=PaginaEventos, summary="Catálogo de eventos con cupos disponibles")
+@router.get("/events", response_model=PaginaEventos, summary="Catálogo público de eventos con cupos disponibles")
 def listar_eventos(
-    usuario: Annotated[Usuario, Depends(obtener_usuario_actual)],
+    usuario: Annotated[Usuario | None, Depends(obtener_usuario_opcional)],
     db: Annotated[Session, Depends(obtener_sesion)],
     q: Annotated[str | None, Query(max_length=100, description="Busca en nombre, descripción y lugar")] = None,
     categoria: CategoriaEvento | None = None,
@@ -88,10 +88,10 @@ def listar_eventos(
     )
 
 
-@router.get("/events/{evento_id}", response_model=EventoRespuesta, summary="Detalle de un evento")
+@router.get("/events/{evento_id}", response_model=EventoRespuesta, summary="Detalle público de un evento")
 def detalle_evento(
     evento_id: IdEvento,
-    usuario: Annotated[Usuario, Depends(obtener_usuario_actual)],
+    usuario: Annotated[Usuario | None, Depends(obtener_usuario_opcional)],
     db: Annotated[Session, Depends(obtener_sesion)],
 ):
     return servicio.obtener_detalle(db, evento_id, usuario)

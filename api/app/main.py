@@ -21,7 +21,7 @@ def crear_aplicacion() -> FastAPI:
     aplicacion = FastAPI(
         title="CupoYa API",
         description="Reserva de cupos, lista de espera y control de asistencia para eventos de ESPOL.",
-        version="1.0.0-avance1",
+        version="1.0.0",
         docs_url="/docs" if documentacion else None,
         redoc_url=None,
         openapi_url="/openapi.json" if documentacion else None,

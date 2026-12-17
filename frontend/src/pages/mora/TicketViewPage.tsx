@@ -7,16 +7,35 @@ import { Inscripcion } from '../../types/cupoya';
 interface TicketViewPageProps {
   registration: Inscripcion;
   studentName: string;
+  organizerName: string | null;
   onBack: () => void;
 }
 
 export const TicketViewPage: React.FC<TicketViewPageProps> = ({
   registration,
   studentName,
+  organizerName,
   onBack,
 }) => {
   const qrWrapperRef = useRef<HTMLDivElement>(null);
-  const ticketCode = registration.ticket_codigo ?? 'CY-0000-0000-0000-0000';
+  const ticketCode = registration.ticket_codigo;
+
+  if (!ticketCode) {
+    return (
+      <div className="max-w-xl mx-auto space-y-6">
+        <button
+          onClick={onBack}
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[#0B4F9F] hover:text-[#003366]"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Volver a mis inscripciones
+        </button>
+        <div role="alert" className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-600">
+          Esta reserva no tiene un ticket vigente (está en lista de espera, fue cancelada o el evento se canceló).
+        </div>
+      </div>
+    );
+  }
 
   const handleDownloadTicket = () => {
     const svgElement = qrWrapperRef.current?.querySelector('svg');
@@ -113,7 +132,7 @@ export const TicketViewPage: React.FC<TicketViewPageProps> = ({
           </div>
           <div>
             <p className="text-[11px] font-bold uppercase text-slate-400">Organizador</p>
-            <p className="font-semibold text-slate-800 mt-0.5">{registration.organizador_nombre}</p>
+            <p className="font-semibold text-slate-800 mt-0.5">{organizerName ?? '—'}</p>
           </div>
         </div>
 

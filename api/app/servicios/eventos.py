@@ -152,7 +152,7 @@ def _ocupacion(db: Session, evento_id: int) -> tuple[int, int]:
     return filas.get(EstadoInscripcion.inscrito, 0), filas.get(EstadoInscripcion.en_espera, 0)
 
 
-def obtener_detalle(db: Session, evento_id: int, usuario: Usuario) -> EventoRespuesta:
+def obtener_detalle(db: Session, evento_id: int, usuario: Usuario | None) -> EventoRespuesta:
     fila = db.execute(
         select(Evento, Usuario.nombre_completo)
         .join(Usuario, Usuario.id == Evento.organizador_id)
@@ -164,7 +164,7 @@ def obtener_detalle(db: Session, evento_id: int, usuario: Usuario) -> EventoResp
     ocupados, en_espera = _ocupacion(db, evento.id)
 
     mi_inscripcion = None
-    if usuario.rol == RolUsuario.estudiante:
+    if usuario is not None and usuario.rol == RolUsuario.estudiante:
         propia = db.scalar(
             select(Inscripcion).where(
                 Inscripcion.evento_id == evento.id,
@@ -187,7 +187,7 @@ def _patron_busqueda(texto: str) -> str:
 
 def listar_eventos(
     db: Session,
-    usuario: Usuario,
+    usuario: Usuario | None,
     *,
     texto: str | None,
     categoria: CategoriaEvento | None,
@@ -200,6 +200,8 @@ def listar_eventos(
 ) -> dict:
     if fecha_desde and fecha_hasta and fecha_desde > fecha_hasta:
         raise ErrorNegocio(422, "rango_de_fechas_invalido", "La fecha 'desde' no puede ser posterior a 'hasta'.")
+    if solo_mios and usuario is None:
+        raise ErrorNegocio(401, "no_autenticado", "Inicia sesión para continuar.", cabeceras={"WWW-Authenticate": "Bearer"})
     if solo_mios and usuario.rol != RolUsuario.organizador:
         raise ErrorNegocio(403, "rol_no_permitido", "Solo los organizadores pueden listar sus propios eventos.")
 

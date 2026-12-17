@@ -1,4 +1,4 @@
-# CupoYa · Avance 1 (Backend) y Avance 2 (Frontend)
+# CupoYa · Avance final (Backend + Frontend conectados)
 
 Plataforma de reserva de cupos, lista de espera y control de asistencia para eventos de ESPOL.
 
@@ -19,40 +19,29 @@ Cada archivo lleva su marca `# //APORTE: ANDRADE`, `# //APORTE: BURGOS`, `# //AP
 | **Mora** | Sinatra: `POST /tickets`, `POST /tickets/validate` · FastAPI: guardado/anulación de tickets, `POST /events/{id}/check-in`, `GET /events/{id}/report` | `tickets-service/*`, `api/app/routers/asistencia.py`, `api/app/servicios/tickets.py`, `api/app/servicios/clientes_tickets.py`, `api/tests/test_asistencia.py` |
 | Transversal | Login/JWT, modelos, configuración, errores, limitador | `api/app/{seguridad,modelos,configuracion,errores,limitador,tiempo,main}.py`, `api/app/routers/auth.py` |
 
-## Avance 2 · Frontend
+## Frontend (conectado a la API)
 
-El frontend está en `frontend/` y para este avance trabaja con datos de ejemplo (modo `mock`), sin conectarse todavía a la API. La conexión con el backend se hará en el avance final.
+El frontend (`frontend/`) consume la API Core real. **Ya no existe el modo mock ni el modo demostración**: al abrir la aplicación no hay ninguna sesión iniciada y se ve el catálogo público; el rol (estudiante u organizador) lo decide el servidor al iniciar sesión. El token JWT vive solo en memoria (recargar la página cierra la sesión).
 
 | Integrante | Requerimientos (frontend) | Archivos principales |
 |---|---|---|
-| **Andrade** | Crear evento · Editar o cancelar evento · Consultar eventos y disponibilidad (catálogo, filtros y detalle) | `frontend/src/pages/andrade/EventFormPage.tsx`, `EventsCatalogPage.tsx`, `EventDetailPage.tsx` |
-| **Burgos** | Inscribirse o unirse a lista de espera · Cancelar reserva con confirmación · Ver mis inscripciones | `frontend/src/pages/burgos/MyRegistrationsPage.tsx` y la lógica de inscripción en `frontend/src/App.tsx` |
-| **Mora** | Ticket con QR y descarga · Check-in del organizador · Reporte de asistencia con tabla y gráfico de barras | `frontend/src/pages/mora/TicketViewPage.tsx`, `CheckInPage.tsx`, `AttendanceReportPage.tsx` |
-| Transversal | Barra de navegación, ventana de inicio de sesión, tipos, datos de ejemplo y utilidades de validación | `frontend/src/components/`, `frontend/src/types/`, `frontend/src/data/`, `frontend/src/utils/` |
+| **Andrade** | Crear/editar/cancelar evento · Catálogo con filtros, paginación y vista de calendario · Detalle | `pages/andrade/*` |
+| **Burgos** | Inscribirse / lista de espera · Cancelar reserva (promoción automática) · Mis inscripciones | `pages/burgos/MyRegistrationsPage.tsx` y la lógica en `App.tsx` |
+| **Mora** | Ticket con QR y descarga PNG · Check-in del organizador · Reporte de asistencia | `pages/mora/*` |
+| Transversal | Cliente HTTP, tipos, navegación, inicio de sesión / registro | `src/api/`, `src/components/`, `src/types/`, `src/utils/` |
 
-### Cómo ejecutar el frontend
-
-Requiere Node.js 18 o superior.
-
+### Cómo ejecutar todo (3 terminales)
 ```bash
-cd frontend
-cp .env.example .env     # Windows (PowerShell) usa  copy .env.example .env
-npm install
-npm run dev              # abre http://localhost:5173
+# 1) Tickets (Ruby)          cd tickets-service && bundle exec rackup -o 127.0.0.1 -p 4567
+# 2) API Core (Python)       cd api && uvicorn app.main:aplicacion --host 127.0.0.1 --port 8000
+# 3) Frontend (Node 18+)     cd frontend && cp .env.example .env && npm install && npm run dev   # http://localhost:5173
 ```
+El puerto 5173 es fijo (`strictPort`) porque la API solo permite CORS desde `ORIGENES_CORS` (`http://localhost:5173`).
 
-Para comprobar que compila sin errores de tipos:
-
-```bash
-npm run build
-```
-
-### Cómo recorrer la demo
-
-- Arriba a la derecha está el interruptor **Modo demostración** (Estudiante / Organizador) que cambia el menú.
-- **Estudiante** ve Eventos, Mis inscripciones y el ticket con QR. Puede inscribirse, unirse a la lista de espera y cancelar su reserva.
-- **Organizador** ve Crear evento, Check-in y Reportes. Desde el catálogo puede editar o cancelar eventos.
-- En Check-in, los botones de demostración muestran los tres resultados (válido, ya usado e inválido).
+### Cómo recorrer la aplicación
+- **Sin sesión**: catálogo (lista o calendario), filtros, detalle. Al pulsar *Inscribirme* o *Mis inscripciones* aparece la ventana de inicio de sesión y la acción continúa al ingresar.
+- **Estudiante**: *Crear cuenta* (registro público) → inscribirse / unirse a lista de espera → *Mis inscripciones* (se actualiza solo cada 20 s y avisa si fuiste promovido) → *Ver ticket* (QR + PNG) → cancelar reserva.
+- **Organizador** (se crea con `scripts.crear_organizador`): *Mis eventos* (editar/cancelar), *Crear evento*, *Check-in* (código escrito, pegado desde el QR o con lector USB) y *Reportes*.
 
 ## Herramientas externas que debes instalar / vincular
 
@@ -107,7 +96,7 @@ Documentación interactiva: `http://127.0.0.1:8000/docs` (botón **Authorize** c
 cd tickets-service && bundle exec rspec                                   # 22 pruebas (RSpec)
 cd ../api
 export URL_BASE_DATOS_PRUEBAS="postgresql+psycopg://cupoya_app:<clave>@localhost:5432/cupoya_test"
-pytest                                                                    # 44 pruebas (+3 de integración opcionales)
+pytest                                                                    # 45 pruebas (+3 de integración opcionales)
 ```
 Las pruebas **borran** los datos de la base indicada, por eso se niegan a correr si su nombre no contiene `test` o `prueba`.
 Para la prueba de integración con Sinatra real, define además `PRUEBA_INTEGRACION_URL_TICKETS` y `PRUEBA_INTEGRACION_TOKEN_TICKETS`.
@@ -133,6 +122,7 @@ Para la prueba de integración con Sinatra real, define además `PRUEBA_INTEGRAC
 - **Lista de espera FIFO**: la posición sale del orden de llegada; al liberarse un cupo (cancelación **o** aumento de cupos) se promueve automáticamente y se emite el ticket del promovido, mientras el ticket de la reserva cancelada se anula.
 - **Consistencia con Sinatra**: el ticket se solicita dentro de la transacción; si Sinatra falla, se revierte todo y se responde 503 (nadie queda inscrito sin ticket). Costo: el bloqueo del evento dura lo que dure la llamada HTTP (timeout 3 s).
 - **Errores con formato único** `{"error": {"codigo", "mensaje", ...}}` en español, y respuestas pensadas para la interfaz: `disponibilidad` (disponible/lleno/cancelado), `posicion_en_espera`, `puede_cancelar`, `mi_inscripcion` en el detalle, mensajes listos para mostrar y paginación en los listados.
+- `GET /events` y `GET /events/{id}` son **públicos** (token opcional); un token inválido sigue dando 401 y `?mios=true` exige ser organizador.
 - Las rutas conservan los nombres en inglés de la propuesta; los campos JSON están en español.
 - Limitaciones conocidas: el limitador es en memoria (con varios procesos se movería a Redis, mejora opcional) y las tablas se crean con `create_all` (para cambios de esquema futuros convendría Alembic).
 

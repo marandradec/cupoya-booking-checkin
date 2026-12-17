@@ -140,3 +140,18 @@ def test_solo_el_dueno_cancela(api, crear_usuario, cabeceras):
     dueno, otro = crear_usuario(RolUsuario.organizador), crear_usuario(RolUsuario.organizador)
     evento = api.post("/events", json=datos_evento(), headers=cabeceras(dueno)).json()
     assert api.patch(f"/events/{evento['id']}/cancel", headers=cabeceras(otro)).status_code == 403
+
+
+def test_catalogo_es_publico_pero_mis_eventos_requieren_sesion(api, crear_usuario, cabeceras):
+    org = crear_usuario(RolUsuario.organizador)
+    api.post("/events", json=datos_evento(), headers=cabeceras(org))
+    # Sin sesión se puede explorar el catálogo y ver el detalle (pantalla de inicio de la aplicación).
+    lista = api.get("/events")
+    assert lista.status_code == 200 and lista.json()["total"] == 1
+    assert lista.json()["items"][0]["mi_inscripcion"] is None
+    assert api.get("/events/1").status_code == 200
+    # Pero "mis eventos" exige sesión, y un token inválido sigue siendo 401 (no se ignora).
+    assert api.get("/events?mios=true").status_code == 401
+    assert api.get("/events", headers={"Authorization": "Bearer token-falso"}).status_code == 401
+    # Y las escrituras siguen protegidas.
+    assert api.post("/events", json=datos_evento()).status_code == 401
