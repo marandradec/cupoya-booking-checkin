@@ -2,11 +2,21 @@
 import React from 'react';
 import { ArrowLeft, Calendar, Clock, MapPin, Users, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { Evento, Inscripcion, UserRole } from '../../types/cupoya';
+import { hasStarted } from '../../utils/security';
+
+const CATEGORY_NAMES: Record<Evento['categoria'], string> = {
+  tecnologia: 'Tecnología',
+  academico: 'Académico',
+  cultura: 'Cultura',
+  deportes: 'Deportes',
+  emprendimiento: 'Emprendimiento',
+};
 
 interface EventDetailPageProps {
   event: Evento;
   role: UserRole;
   registration?: Inscripcion;
+  busy?: boolean;
   onBack: () => void;
   onRegisterAction: (event: Evento) => void;
   onEditClick: (event: Evento) => void;
@@ -16,11 +26,14 @@ export const EventDetailPage: React.FC<EventDetailPageProps> = ({
   event,
   role,
   registration,
+  busy = false,
   onBack,
   onRegisterAction,
   onEditClick,
 }) => {
-  const isFull = event.cupos_disponibles === 0;
+  const isFull = event.disponibilidad === 'lleno';
+  const isCancelled = event.estado === 'cancelado';
+  const isPast = hasStarted(event.fecha, event.hora);
   const occupancyPct = Math.min(100, Math.round((event.cupos_ocupados / event.cupos_totales) * 100));
 
   return (
@@ -37,7 +50,7 @@ export const EventDetailPage: React.FC<EventDetailPageProps> = ({
         <div className="lg:col-span-2 space-y-6">
           <div className="h-52 rounded-2xl bg-gradient-to-r from-[#003366] via-[#0B4F9F] to-[#0099CC] p-6 flex flex-col justify-between text-white shadow-sm">
             <span className="self-start text-xs font-bold uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full">
-              {event.categoria}
+              {CATEGORY_NAMES[event.categoria]}
             </span>
             <div>
               <p className="text-xs text-sky-100">{event.organizador_nombre}</p>
@@ -109,10 +122,22 @@ export const EventDetailPage: React.FC<EventDetailPageProps> = ({
             </div>
           </div>
 
+          {isCancelled && (
+            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-semibold">
+              Este evento fue cancelado por el organizador.
+            </div>
+          )}
+          {!isCancelled && isPast && (
+            <div className="p-3 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold">
+              Este evento ya comenzó: no admite inscripciones ni cambios.
+            </div>
+          )}
+
           {role === 'organizador' ? (
             <button
               onClick={() => onEditClick(event)}
-              className="w-full py-3 px-4 rounded-xl bg-[#003366] hover:bg-[#0B4F9F] text-white text-sm font-semibold transition"
+              disabled={isCancelled || isPast}
+              className="w-full py-3 px-4 rounded-xl bg-[#003366] hover:bg-[#0B4F9F] disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold transition"
             >
               Editar evento
             </button>
@@ -126,11 +151,12 @@ export const EventDetailPage: React.FC<EventDetailPageProps> = ({
           ) : (
             <button
               onClick={() => onRegisterAction(event)}
-              className={`w-full py-3 px-4 rounded-xl text-white text-sm font-semibold shadow-sm transition ${
+              disabled={busy || isCancelled || isPast}
+              className={`w-full py-3 px-4 rounded-xl text-white text-sm font-semibold shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed ${
                 isFull ? 'bg-amber-600 hover:bg-amber-700' : 'bg-[#003366] hover:bg-[#0B4F9F]'
               }`}
             >
-              {isFull ? 'Unirme a lista de espera' : 'Inscribirme'}
+              {busy ? 'Procesando…' : isFull ? 'Unirme a lista de espera' : 'Inscribirme'}
             </button>
           )}
         </aside>

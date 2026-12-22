@@ -79,6 +79,16 @@ def obtener_usuario_actual(
     return usuario
 
 
+def obtener_usuario_opcional(
+    token: Annotated[str | None, Depends(esquema_oauth2)],
+    db: Annotated[Session, Depends(obtener_sesion)],
+) -> Usuario | None:
+    """Para endpoints públicos (catálogo): sin token devuelve None; con token inválido responde 401."""
+    if not token:
+        return None
+    return obtener_usuario_actual(token, db)
+
+
 def requiere_rol(*roles_permitidos: RolUsuario):
     def dependencia(usuario: Annotated[Usuario, Depends(obtener_usuario_actual)]) -> Usuario:
         if usuario.rol not in roles_permitidos:

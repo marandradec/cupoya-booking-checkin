@@ -50,8 +50,9 @@ def test_login_correcto_e_incorrecto(api):
 
 
 def test_rutas_protegidas_exigen_token_valido(api):
-    assert api.get("/events").status_code == 401
-    assert api.get("/events", headers={"Authorization": "Bearer basura"}).status_code == 401
+    assert api.get("/auth/me").status_code == 401
+    assert api.get("/me/registrations").status_code == 401
+    assert api.get("/events", headers={"Authorization": "Bearer basura"}).status_code == 401  # el catálogo es público, pero un token falso se rechaza
     token = api.post("/auth/register", json=_registro()) and api.post(
         "/auth/login", data={"username": "ana@ejemplo.com", "password": CONTRASENA_DE_PRUEBA}
     ).json()["access_token"]

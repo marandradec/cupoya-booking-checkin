@@ -199,8 +199,11 @@ def listar_mis_inscripciones(
                 "id": inscripcion.id,
                 "estado": inscripcion.estado,
                 "posicion_en_espera": pos if inscripcion.estado == EstadoInscripcion.en_espera else None,
-                # El código solo se muestra mientras la reserva está vigente.
-                "ticket_codigo": codigo if inscripcion.estado == EstadoInscripcion.inscrito else None,
+                # El código solo se muestra mientras la reserva está vigente y el ticket no fue anulado
+                # (p. ej. al cancelarse el evento los tickets quedan anulados).
+                "ticket_codigo": codigo
+                if inscripcion.estado == EstadoInscripcion.inscrito and estado_ticket != EstadoTicket.anulado
+                else None,
                 "afectada_por_cancelacion": inscripcion.afectada_por_cancelacion,
                 "puede_cancelar": activa
                 and evento.estado == EstadoEvento.activo

@@ -9,39 +9,56 @@ import {
   Sparkles,
   Clock,
   CheckCircle2,
+  Loader2,
 } from 'lucide-react';
+import { errorMessage } from '../../api/client';
 import { Inscripcion, RegistrationStatus } from '../../types/cupoya';
 
 interface MyRegistrationsPageProps {
   registrations: Inscripcion[];
+  loading: boolean;
   onViewTicket: (registration: Inscripcion) => void;
-  onCancelRegistration: (registrationId: number) => void;
+  /** Cancela en el servidor y devuelve el mensaje que éste respondió. Lanza ApiError si falla. */
+  onCancelRegistration: (registrationId: number) => Promise<string>;
   onExploreEvents: () => void;
 }
 
 export const MyRegistrationsPage: React.FC<MyRegistrationsPageProps> = ({
   registrations,
+  loading,
   onViewTicket,
   onCancelRegistration,
   onExploreEvents,
 }) => {
   const [statusFilter, setStatusFilter] = useState<'todos' | RegistrationStatus>('todos');
   const [confirmCancelTarget, setConfirmCancelTarget] = useState<Inscripcion | null>(null);
-  const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
+  const [statusFeedback, setStatusFeedback] = useState<{ text: string; isError: boolean } | null>(null);
+  const [cancelling, setCancelling] = useState(false);
 
-  const visibleRegistrations = registrations.filter((reg) =>
-    statusFilter === 'todos' ? true : reg.estado === statusFilter
-  );
+  const visibleRegistrations = registrations.filter((reg) => {
+    if (statusFilter === 'todos') return true;
+    if (statusFilter === 'cancelado') return reg.estado === 'cancelado' || reg.estado === 'evento_cancelado';
+    return reg.estado === statusFilter;
+  });
 
-  const handleConfirmCancel = () => {
-    if (!confirmCancelTarget) return;
-    onCancelRegistration(confirmCancelTarget.id);
-    setStatusFeedback(
-      confirmCancelTarget.estado === 'inscrito'
-        ? `Reserva cancelada en "${confirmCancelTarget.evento_nombre}". El ticket fue invalidado y el cupo se reasignó automáticamente al siguiente en lista de espera.`
-        : `Saliste de la lista de espera de "${confirmCancelTarget.evento_nombre}".`
-    );
-    setConfirmCancelTarget(null);
+  const handleConfirmCancel = async () => {
+    if (!confirmCancelTarget || cancelling) return;
+    setCancelling(true);
+    try {
+      const message = await onCancelRegistration(confirmCancelTarget.id);
+      setStatusFeedback({
+        text:
+          confirmCancelTarget.estado === 'inscrito'
+            ? `${message} El ticket de "${confirmCancelTarget.evento_nombre}" fue invalidado.`
+            : `Saliste de la lista de espera de "${confirmCancelTarget.evento_nombre}".`,
+        isError: false,
+      });
+    } catch (error) {
+      setStatusFeedback({ text: errorMessage(error), isError: true });
+    } finally {
+      setCancelling(false);
+      setConfirmCancelTarget(null);
+    }
   };
 
   return (
@@ -81,10 +98,21 @@ export const MyRegistrationsPage: React.FC<MyRegistrationsPageProps> = ({
       </div>
 
       {statusFeedback && (
-        <div className="p-4 rounded-xl bg-sky-50 border border-sky-200 text-[#003366] text-xs font-semibold flex items-center justify-between gap-3">
+        <div
+          role={statusFeedback.isError ? 'alert' : 'status'}
+          className={`p-4 rounded-xl border text-xs font-semibold flex items-center justify-between gap-3 ${
+            statusFeedback.isError
+              ? 'bg-red-50 border-red-200 text-red-800'
+              : 'bg-sky-50 border-sky-200 text-[#003366]'
+          }`}
+        >
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-[#0099CC] shrink-0" />
-            <span>{statusFeedback}</span>
+            {statusFeedback.isError ? (
+              <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 text-[#0099CC] shrink-0" />
+            )}
+            <span>{statusFeedback.text}</span>
           </div>
           <button
             onClick={() => setStatusFeedback(null)}
@@ -95,7 +123,12 @@ export const MyRegistrationsPage: React.FC<MyRegistrationsPageProps> = ({
         </div>
       )}
 
-      {visibleRegistrations.length === 0 ? (
+      {loading && registrations.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-slate-200 p-12 flex items-center justify-center gap-2 text-slate-500 text-sm">
+          <Loader2 className="w-4 h-4 animate-spin" />
+          Cargando tus inscripciones…
+        </div>
+      ) : visibleRegistrations.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-3">
           <p className="text-slate-600 font-medium">No tienes inscripciones registradas en esta categoría.</p>
           <button
@@ -165,12 +198,29 @@ export const MyRegistrationsPage: React.FC<MyRegistrationsPageProps> = ({
 
                   {reg.promovido_automaticamente && isConfirmed && (
                     <p className="text-xs text-emerald-700 font-medium">
-                      Se liberó un cupo y pasaste automáticamente de la posición 1 de la lista de espera a inscrito.
+                      Se liberó un cupo y pasaste automáticamente de la lista de espera a inscrito.
                     </p>
                   )}
                 </div>
 
-                {!isCancelled && (
+                {!isCancelled && !reg.puede_cancelar && (
+                  <div className="flex sm:flex-col gap-2 shrink-0 sm:items-end">
+                    {isConfirmed && reg.ticket_codigo && (
+                      <button
+                        onClick={() => onViewTicket(reg)}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#003366] hover:bg-[#0B4F9F] text-white text-xs font-semibold transition"
+                      >
+                        <Ticket className="w-3.5 h-3.5" />
+                        Ver ticket
+                      </button>
+                    )}
+                    <p className="text-xs text-slate-500 sm:max-w-40 sm:text-right">
+                      Esta reserva ya no se puede cancelar (el evento comenzó o tu asistencia fue registrada).
+                    </p>
+                  </div>
+                )}
+
+                {!isCancelled && reg.puede_cancelar && (
                   <div className="flex sm:flex-col gap-2 shrink-0">
                     {isConfirmed && reg.ticket_codigo && (
                       <button
@@ -220,15 +270,17 @@ export const MyRegistrationsPage: React.FC<MyRegistrationsPageProps> = ({
             <div className="flex justify-end gap-2 pt-2">
               <button
                 onClick={() => setConfirmCancelTarget(null)}
-                className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                disabled={cancelling}
+                className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
               >
                 Volver
               </button>
               <button
                 onClick={handleConfirmCancel}
-                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold"
+                disabled={cancelling}
+                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-xs font-semibold"
               >
-                Sí, cancelar
+                {cancelling ? 'Cancelando…' : 'Sí, cancelar'}
               </button>
             </div>
           </div>
